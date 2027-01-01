@@ -546,7 +546,7 @@ function fitPopup(b){
 }
 $('fitclose').onclick=()=>$('fit').close();
 // Rellenar con los datos del proyecto de Supabase
-const SB_URL='', SB_KEY='';
+const SB_URL='https://smxocdleptlbzqkfessg.supabase.co', SB_KEY='sb_publishable_Ku9Wfe9pk9oIvN5lHMp1TQ_kYhKOc3w';
 const ONLINE=!!(SB_URL&&SB_KEY);
 let LIMIT=null;
 const allowed=c=>!LIMIT||LIMIT.has(c.toLowerCase());
@@ -589,8 +589,7 @@ $('updreset').onclick=async()=>{
     if(ONLINE){
       if(await sb('/rest/v1/rpc/quitar_limite',{method:'POST',body:JSON.stringify({clave:pass})})!==true)return say(out,false,'Contraseña incorrecta');
     }else{
-      if(pass!=='555485')return say(out,false,'Contraseña incorrecta');
-      localStorage.removeItem('upd-lim');
+      return say(out,false,'Sin servidor no se pueden quitar');
     }
     LIMIT=null;$('hits').textContent='';say(out,true,ONLINE?'Limitaciones quitadas a todos':'Limitaciones quitadas en este navegador');
   }catch(e){say(out,false,e.message)}
