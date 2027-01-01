@@ -87,6 +87,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #p1 .section-icon{user-select:none;touch-action:manipulation}
 .pwbox{position:relative;margin-bottom:10px}.pwbox #accpass{margin:0;padding-right:48px}
 #pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:18px;padding:6px 8px;color:inherit}
+.bases{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .accfoot{display:flex;gap:8px;margin-top:12px}#accnew{margin-left:auto}#accenter:not([hidden]){order:1}
 #accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
@@ -183,7 +184,8 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 <dialog id="upd" aria-labelledby="updh"><h2 id="updh">Limitaciones de arsenal</h2>
 <p><small>Archivo .txt. Primera línea: CODIGO: tu código. Debajo, los classnames permitidos.</small></p>
 <input type="file" id="flim" accept=".txt" aria-label="Archivo de limitaciones"><p id="slim" role="status"></p>
-<input type="password" id="updpass" inputmode="numeric" aria-label="Contraseña para quitar" placeholder="Contraseña para quitarlas" autocomplete="off">
+<input type="password" id="updpass" inputmode="numeric" aria-label="Contraseña para quitar" placeholder="Contraseña" autocomplete="off">
+<h3>Bases capturadas</h3><div class="bases"><button type="button" class="action secondary" id="bminus" aria-label="Quitar una base">−</button><b id="bnum" role="status">0 bases</b><button type="button" class="action secondary" id="bplus" aria-label="Añadir una base">+</button></div>
 <button type="button" class="action secondary" id="updreset">Quitar limitaciones</button> <button type="button" class="action" id="updclose">Cerrar</button></dialog>
 <dialog id="acc" aria-labelledby="acch"><h2 id="acch">Tu perfil</h2>
 <div id="accin"><p>No hace falta iniciar sesión. Con cuenta, tus arsenales salen en cualquier PC.</p>
@@ -562,10 +564,17 @@ async function sb(path,opt={},jwt){
   if(!r.ok)throw Object.assign(Error((d&&(d.msg||d.message||d.error_description))||'Error '+r.status),{status:r.status});
   return d;
 }
+let BASES=0;
+function unlocked(text,bases){
+  let need=0;const out=[];
+  text.split('\n').forEach(line=>{const m=line.match(/^\s*(\d+)\s*bases?\s*:?\s*$/i);if(m)need=+m[1];else if(need<=bases)out.push(line)});
+  return toSet(out.join('\n'));
+}
+function showBases(){$('bnum').textContent=BASES+(BASES==1?' base':' bases')+' · Tier '+(1+[2,4,6].filter(x=>BASES>=x).length)}
 async function loadLimit(){
   let list=read('upd-lim');
-  if(ONLINE){try{const d=await sb('/rest/v1/limitaciones?select=lista&id=eq.1');list=d[0]&&d[0].lista}catch(e){return}}
-  LIMIT=list?toSet(list):null;$('hits').textContent='';
+  if(ONLINE){try{const d=await sb('/rest/v1/limitaciones?select=*&id=eq.1');list=d[0]&&d[0].lista;BASES=(d[0]&&d[0].bases)||0}catch(e){return}}
+  LIMIT=list?unlocked(list,BASES):null;$('hits').textContent='';showBases();
 }
 const say=(out,ok,extra)=>{out.textContent=(ok?'Cambios aplicados':'Cambios no aplicados')+(extra?'. '+extra:'');out.style.color=ok?'#7ddc6a':'#ff5a4d';out.style.fontWeight=800};
 $('flim').onchange=async()=>{
@@ -581,12 +590,12 @@ $('flim').onchange=async()=>{
       if([...new Uint8Array(dg)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='1f03d644320c135522908690a04028faa90597a226893b1aacc4b4625719626e')return say(out,false);
       localStorage.setItem('upd-lim',body);
     }
-    await loadLimit();if(!ONLINE)LIMIT=toSet(body);
+    await loadLimit();
     say(out,true,ONLINE?'Para todos':'Solo en este navegador');
   }catch(e){say(out,false,e.message)}
 };
 $('updreset').onclick=async()=>{
-  const out=$('slim'), pass=$('updpass').value;$('updpass').value='';
+  const out=$('slim'), pass=$('updpass').value;
   try{
     if(ONLINE){
       if(await sb('/rest/v1/rpc/quitar_limite',{method:'POST',body:JSON.stringify({clave:pass})})!==true)return say(out,false,'Contraseña incorrecta');
@@ -597,6 +606,18 @@ $('updreset').onclick=async()=>{
   }catch(e){say(out,false,e.message)}
 };
 $('updclose').onclick=()=>$('upd').close();
+$('upd').addEventListener('close',()=>$('updpass').value='');
+async function moveBases(step){
+  const out=$('slim'), buttons=[$('bminus'),$('bplus')];
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const n=await sb('/rest/v1/rpc/cambiar_bases',{method:'POST',body:JSON.stringify({clave:$('updpass').value,paso:step})});
+    if(typeof n!=='number')say(out,false,'Contraseña incorrecta');
+    else{await loadLimit();say(out,true,'Bases para todos: '+n)}
+  }catch(e){say(out,false,e.message)}
+  buttons.forEach(b=>b.disabled=false);
+}
+$('bminus').onclick=()=>moveBases(-1);$('bplus').onclick=()=>moveBases(1);
 let taps=0,tapTimer;
 document.querySelector('#p1 .section-icon').addEventListener('click',()=>{clearTimeout(tapTimer);if(++taps==3){taps=0;$('slim').textContent='';$('upd').showModal()}else tapTimer=setTimeout(()=>taps=0,700)});
 try{localStorage.removeItem('upd-web');localStorage.removeItem('gh-token')}catch(e){}
