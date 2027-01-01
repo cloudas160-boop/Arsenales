@@ -85,7 +85,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #fit li>span{flex:1;min-width:150px}#fit small{display:block;opacity:.7}
 .fitrow{display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}.fitrow input{width:70px;margin:0}
 #p1 .section-icon{user-select:none;touch-action:manipulation}
-#acctoken{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+#accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
 #acc::backdrop,#imp::backdrop,#upd::backdrop,#fit::backdrop,#gun::backdrop,#swap::backdrop{background:#000b}
 #gbig{width:100%;max-width:440px;aspect-ratio:2;margin:auto;background-size:800% 1600%;background-repeat:no-repeat}
@@ -177,18 +177,16 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 <dialog id="swap" aria-labelledby="swtext"><h3 id="swtext"></h3><p><small id="swlist"></small></p>
 <button type="button" class="action" id="swyes">Sí, cambiar</button> <button type="button" class="action secondary" id="swno">No</button></dialog>
 <dialog id="fit" aria-labelledby="fith"><h2 id="fith">No cabe todo</h2><div id="fitbody"></div><button type="button" class="action" id="fitclose">Omitir</button></dialog>
-<dialog id="upd" aria-labelledby="updh"><h2 id="updh">Actualizaciones</h2>
-<h3>1. Limitaciones de arsenal</h3><p><small>Archivo .txt. Primera línea: CODIGO: tu código. Debajo, los classnames permitidos, uno por línea.</small></p>
+<dialog id="upd" aria-labelledby="updh"><h2 id="updh">Limitaciones de arsenal</h2>
+<p><small>Archivo .txt. Primera línea: CODIGO: tu código. Debajo, los classnames permitidos.</small></p>
 <input type="file" id="flim" accept=".txt" aria-label="Archivo de limitaciones"><p id="slim" role="status"></p>
-<h3>2. Actualizaciones de la web</h3><p><small>Archivo .js o .txt. Primera línea: // CODIGO: tu código. Debajo, el código de la actualización.</small></p>
-<input type="file" id="fweb" accept=".js,.txt" aria-label="Archivo de actualización"><p id="sweb" role="status"></p>
-<button type="button" class="action secondary" id="updreset">Quitar limitaciones y actualizaciones</button> <button type="button" class="action" id="updclose">Cerrar</button></dialog>
+<input type="password" id="updpass" inputmode="numeric" aria-label="Contraseña para quitar" placeholder="Contraseña para quitarlas" autocomplete="off">
+<button type="button" class="action secondary" id="updreset">Quitar limitaciones</button> <button type="button" class="action" id="updclose">Cerrar</button></dialog>
 <dialog id="acc" aria-labelledby="acch"><h2 id="acch">Tu perfil</h2>
-<div id="accin"><p>No hace falta iniciar sesión. Si lo haces, tus arsenales se guardan en tu cuenta de GitHub y salen en cualquier PC.</p>
-<p><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Arsenales" target="_blank" rel="noopener" style="color:inherit">Crear mi token (marca solo «gist»)</a></p>
-<input type="password" id="acctoken" aria-label="Token de GitHub" placeholder="Pega aquí tu token (ghp_…)" autocomplete="off">
-<button type="button" class="action" id="accenter">Entrar</button>
-<p><small>No compartas el token. Úsalo solo en tu PC.</small></p></div>
+<div id="accin"><p>No hace falta iniciar sesión. Con cuenta, tus arsenales salen en cualquier PC.</p>
+<input type="text" id="accuser" aria-label="Usuario" placeholder="Usuario" autocomplete="username">
+<input type="password" id="accpass" aria-label="Contraseña" placeholder="Contraseña (mínimo 6)" autocomplete="current-password">
+<button type="button" class="action" id="accenter">Entrar</button> <button type="button" class="action secondary" id="accnew">Crear cuenta</button></div>
 <div id="accout" hidden><button type="button" class="action secondary" id="acclogout">Cerrar sesión</button></div>
 <p id="accst" role="status"></p><button type="button" class="action secondary" id="accclose">Cerrar</button></dialog>
 <dialog id="imp" aria-labelledby="imptext"><h3 id="imptext"></h3><p><small id="implist"></small></p>
@@ -547,100 +545,103 @@ function fitPopup(b){
   if(!$('fit').open)$('fit').showModal();
 }
 $('fitclose').onclick=()=>$('fit').close();
-const HASH={lim:'1f03d644320c135522908690a04028faa90597a226893b1aacc4b4625719626e',web:'ff78592c7211778341ec78363751b44eca288f63a6c8cab7720968eab0ebe3d8'};
+// Rellenar con los datos del proyecto de Supabase
+const SB_URL='', SB_KEY='';
+const ONLINE=!!(SB_URL&&SB_KEY);
 let LIMIT=null;
 const allowed=c=>!LIMIT||LIMIT.has(c.toLowerCase());
 const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const toSet=t=>new Set(t.toLowerCase().split(/[\s,;"'\[\]]+/).filter(Boolean));
-function run(js){window.updOk=false;const t=document.createElement('script');t.textContent='window.updOk=true;try{\n'+js+'\n}catch(e){window.updOk=false;console.error(e)}';document.body.appendChild(t);t.remove();return window.updOk}
-async function upload(input,type,out){
-  const file=input.files[0];input.value='';if(!file)return;
-  const say=(ok,extra)=>{out.textContent=(ok?'Cambios aplicados':'Cambios no aplicados')+(extra?'. '+extra:'');out.style.color=ok?'#7ddc6a':'#ff5a4d';out.style.fontWeight=800};
+async function sb(path,opt={},jwt){
+  const h={apikey:SB_KEY,'Content-Type':'application/json',...opt.headers};
+  if(jwt)h.Authorization='Bearer '+jwt;
+  const r=await fetch(SB_URL+path,{...opt,headers:h,cache:'no-store'}), t=await r.text();
+  let d=null;try{d=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw Object.assign(Error((d&&(d.msg||d.message||d.error_description))||'Error '+r.status),{status:r.status});
+  return d;
+}
+async function loadLimit(){
+  let list=read('upd-lim');
+  if(ONLINE){try{const d=await sb('/rest/v1/limitaciones?select=lista&id=eq.1');list=d[0]&&d[0].lista}catch(e){return}}
+  LIMIT=list?toSet(list):null;$('hits').textContent='';
+}
+const say=(out,ok,extra)=>{out.textContent=(ok?'Cambios aplicados':'Cambios no aplicados')+(extra?'. '+extra:'');out.style.color=ok?'#7ddc6a':'#ff5a4d';out.style.fontWeight=800};
+$('flim').onchange=async()=>{
+  const file=$('flim').files[0], out=$('slim');$('flim').value='';if(!file)return;
   try{
-    const text=(await file.text()).replace(/^\uFEFF/,''), nl=text.indexOf('\n'), first=nl<0?text:text.slice(0,nl), body=nl<0?'':text.slice(nl+1);
-    const m=first.match(/^\s*(?:\/\/\s*)?CODIGO:\s*(\S+)\s*$/i);
-    if(!m)return say(false);
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
-    if([...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HASH[type])return say(false);
-    if(!body.trim())return say(false,'El archivo está vacío');
-    if(type=='web'&&!run(body))return say(false,'El archivo tiene un error');
-    let kept=true;try{localStorage.setItem('upd-'+type,body)}catch(e){kept=false}
-    if(type=='lim'){LIMIT=toSet(body);$('hits').textContent=''}
-    say(true,kept?'':'Solo hasta que recargues la página');
-  }catch(e){say(false,'El archivo tiene un error')}
-}
-$('flim').onchange=()=>upload($('flim'),'lim',$('slim'));
-$('fweb').onchange=()=>upload($('fweb'),'web',$('sweb'));
-$('updclose').onclick=()=>$('upd').close();
-$('updreset').onclick=()=>{try{localStorage.removeItem('upd-lim');localStorage.removeItem('upd-web')}catch(e){}location.reload()};
-let taps=0,tapTimer;
-const logo=document.querySelector('#p1 .section-icon');
-logo.addEventListener('click',()=>{clearTimeout(tapTimer);if(++taps==3){taps=0;$('slim').textContent=$('sweb').textContent='';$('upd').showModal()}else tapTimer=setTimeout(()=>taps=0,700)});
-if(read('upd-lim'))LIMIT=toSet(read('upd-lim'));
-if(read('upd-web'))setTimeout(()=>run(read('upd-web')),0);
-const API='https://api.github.com', FILE='arsenales-a3.json', TOK='gh-token';
-let token=read(TOK), user=null, gistId=null, base={}, queue=Promise.resolve();
-async function gh(path,opt={}){
-  const r=await fetch(path.startsWith('http')?path:API+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token}});
-  if(!r.ok)throw Error(r.status==401?'El token no es válido o ha caducado.':'GitHub respondió con error '+r.status+'.');
-  return r;
-}
-async function remote(){
-  if(!gistId){
-    for(let p=1;p<=10&&!gistId;p++){
-      const list=await(await gh('/gists?per_page=100&page='+p)).json();
-      gistId=(list.find(g=>g.files[FILE])||{}).id||null;
-      if(list.length<100)break;
+    const text=(await file.text()).replace(/^\uFEFF/,''), nl=text.indexOf('\n'), body=nl<0?'':text.slice(nl+1);
+    const m=text.slice(0,nl).match(/^\s*CODIGO:\s*(\S+)\s*$/i);
+    if(!m||!body.trim())return say(out,false);
+    if(ONLINE){
+      if(await sb('/rest/v1/rpc/poner_limite',{method:'POST',body:JSON.stringify({codigo:m[1],nueva:body})})!==true)return say(out,false);
+    }else{
+      const dg=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
+      if([...new Uint8Array(dg)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='1f03d644320c135522908690a04028faa90597a226893b1aacc4b4625719626e')return say(out,false);
+      localStorage.setItem('upd-lim',body);
     }
-    if(!gistId)return {};
-  }
-  const f=(await(await gh('/gists/'+gistId)).json()).files[FILE];
-  if(!f)return {};
-  return JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content);
-}
+    await loadLimit();if(!ONLINE)LIMIT=toSet(body);
+    say(out,true,ONLINE?'Para todos':'Solo en este navegador');
+  }catch(e){say(out,false,e.message)}
+};
+$('updreset').onclick=async()=>{
+  const out=$('slim'), pass=$('updpass').value;$('updpass').value='';
+  try{
+    if(ONLINE){
+      if(await sb('/rest/v1/rpc/quitar_limite',{method:'POST',body:JSON.stringify({clave:pass})})!==true)return say(out,false,'Contraseña incorrecta');
+    }else{
+      if(pass!=='555485')return say(out,false,'Contraseña incorrecta');
+      localStorage.removeItem('upd-lim');
+    }
+    LIMIT=null;$('hits').textContent='';say(out,true,ONLINE?'Limitaciones quitadas a todos':'Limitaciones quitadas en este navegador');
+  }catch(e){say(out,false,e.message)}
+};
+$('updclose').onclick=()=>$('upd').close();
+let taps=0,tapTimer;
+document.querySelector('#p1 .section-icon').addEventListener('click',()=>{clearTimeout(tapTimer);if(++taps==3){taps=0;$('slim').textContent='';$('upd').showModal()}else tapTimer=setTimeout(()=>taps=0,700)});
+try{localStorage.removeItem('upd-web');localStorage.removeItem('gh-token')}catch(e){}
+loadLimit();
+const SES='sesion';
+let session=null, user=null, base={}, queue=Promise.resolve();
 const cacheKey=()=>'cuenta:'+user;
 function cache(){try{localStorage.setItem(cacheKey(),JSON.stringify({saved,base}))}catch(e){}}
 const status=t=>{$('accst').textContent=t;$('accbtn').textContent=user?'👤 '+user:'👤 Invitado'};
+function keep(d){session=d;try{localStorage.setItem(SES,JSON.stringify({user,refresh:d.refresh_token}))}catch(e){}}
+const renew=async token=>sb('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:token})});
+async function db(path,opt){
+  try{return await sb(path,opt,session.access_token)}
+  catch(e){if(e.status!=401)throw e;keep(await renew(session.refresh_token));return sb(path,opt,session.access_token)}
+}
 function sync(){
   return queue=queue.then(async()=>{
-    if(!user)return true;
+    if(!user||!session)return false;
     try{
-      const merged=await remote(), now={...saved}, before={...base};
-      let changed=false;
-      Object.keys(now).forEach(n=>{if(now[n]!==before[n]){merged[n]=now[n];changed=true}});
-      Object.keys(before).forEach(n=>{if(!(n in now)){delete merged[n];changed=true}});
-      if(changed){
-        const body=JSON.stringify({description:'Arsenales de Arma 3',files:{[FILE]:{content:JSON.stringify(merged,null,1)}}});
-        const g=await(await gh(gistId?'/gists/'+gistId:'/gists',{method:gistId?'PATCH':'POST',body:gistId?body:JSON.stringify({...JSON.parse(body),public:false})})).json();
-        gistId=g.id;
-      }
-      // conserva lo que se haya cambiado mientras se sincronizaba
+      const merged={};(await db('/rest/v1/arsenales?select=name,code')).forEach(r=>merged[r.name]=r.code);
+      const now={...saved}, before={...base};
+      const up=Object.keys(now).filter(n=>now[n]!==before[n]), gone=Object.keys(before).filter(n=>!(n in now));
+      if(up.length)await db('/rest/v1/arsenales?on_conflict=user_id,name',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(up.map(n=>({name:n,code:now[n]})))});
+      for(const n of gone)await db('/rest/v1/arsenales?name=eq.'+encodeURIComponent(n),{method:'DELETE'});
+      up.forEach(n=>merged[n]=now[n]);gone.forEach(n=>delete merged[n]);
       const next={...merged};
       Object.keys(saved).forEach(n=>{if(saved[n]!==now[n])next[n]=saved[n]});
       Object.keys(now).forEach(n=>{if(!(n in saved))delete next[n]});
       const differs=JSON.stringify(next)!==JSON.stringify(saved);
       saved=next;base=merged;cache();
       if(differs&&!draft)refresh();
-      status('Sincronizado con GitHub.');return true;
+      status('Sincronizado.');return true;
     }catch(e){status('Sin sincronizar: '+e.message);return false}
   });
 }
 function guest(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
-async function login(t){
-  token=t;gistId=null;
-  const name=(await(await gh('/user')).json()).login;
+function open_(name){
   user=name;
   let c={};try{c=JSON.parse(localStorage.getItem(cacheKey()))||{}}catch(e){}
-  saved=c.saved||{};base=c.base||{};
-  try{localStorage.setItem(TOK,t)}catch(e){}
-  refresh();status('Conectando…');
-  return sync();
+  saved=c.saved||{};base=c.base||{};refresh();status('Conectando…');
 }
 function logout(){
-  try{localStorage.removeItem(TOK);localStorage.removeItem(cacheKey())}catch(e){}
-  token=user=gistId=null;base={};saved=guest();refresh();status('Sesión cerrada. Estás como invitado.');showAcc();
+  try{localStorage.removeItem(SES);localStorage.removeItem(cacheKey())}catch(e){}
+  session=user=null;base={};saved=guest();refresh();status('Sesión cerrada. Estás como invitado.');showAcc();
 }
-function showAcc(){$('accin').hidden=!!user;$('accout').hidden=!user}
+function showAcc(){$('accin').hidden=!!user||!ONLINE;$('accout').hidden=!user;if(!ONLINE)status('Las cuentas todavía no están activadas.')}
 function offer(){
   const local=guest(), names=Object.keys(local).filter(n=>local[n]!==saved[n]);
   if(!names.length)return;
@@ -654,20 +655,30 @@ function offer(){
   };
   $('imp').showModal();
 }
-$('accbtn').onclick=()=>{showAcc();$('acc').showModal()};
-$('accclose').onclick=()=>$('acc').close();
-$('acclogout').onclick=logout;
-$('accenter').onclick=async()=>{
-  const t=$('acctoken').value.trim();if(!t)return;
+async function enter(isNew){
+  const name=$('accuser').value.trim().toLowerCase(), password=$('accpass').value;
+  if(!/^[a-z0-9_.-]{3,20}$/.test(name))return status('Usuario: de 3 a 20 letras o números, sin espacios.');
+  if(password.length<6)return status('La contraseña necesita al menos 6 caracteres.');
   status('Comprobando…');
   try{
-    const ok=await login(t);$('acctoken').value='';showAcc();
+    const d=await sb(isNew?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:name+'@arsenales.app',password})});
+    if(!d.access_token)throw Error('Falta desactivar la confirmación por correo en Supabase.');
+    open_(name);keep(d);$('accpass').value='';
+    const ok=await sync();showAcc();
     if(ok){$('acc').close();offer()}
-  }catch(e){token=user=null;status(e.message)}
-};
+  }catch(e){status(isNew?'No se pudo crear: '+e.message:'Usuario o contraseña incorrectos ('+e.message+').')}
+}
+$('accbtn').onclick=()=>{$('acc').showModal();showAcc()};
+$('accclose').onclick=()=>$('acc').close();
+$('acclogout').onclick=logout;
+$('accenter').onclick=()=>enter(false);
+$('accnew').onclick=()=>enter(true);
 status('');
-if(token)login(token).catch(e=>{token=read(TOK);status('No se pudo iniciar sesión: '+e.message)});
-window.addEventListener('focus',()=>{if(user&&!draft)sync()});
+if(ONLINE&&read(SES)){
+  const s0=JSON.parse(read(SES));open_(s0.user);
+  renew(s0.refresh).then(d=>{keep(d);sync()}).catch(e=>status('Sin conexión con tu cuenta: '+e.message));
+}
+window.addEventListener('focus',()=>{loadLimit();if(user&&!draft)sync()});
 async function loadCompat(unzip){
   const data=JSON.parse(await unzip($('cdb').textContent)), list=[...DB.values()];
   const p=data.p.map(x=>x.split('|').map(s=>s?s.split(',').map(n=>list[parseInt(n,36)]):[]));
