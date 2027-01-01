@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trasvase de arsenal para Arma 3</title>
+<title>Traspaso de arsenal para Arma 3</title>
 <meta name="claude:search" content="Conversor de arsenales de Arma 3 en español. Guardas un arsenal exportado, lo ves traducido y metes sus objetos en el uniforme, chaleco y mochila del arsenal de otro mapa. Útil para servidores Liberation con ACE.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +85,8 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #fit li>span{flex:1;min-width:150px}#fit small{display:block;opacity:.7}
 .fitrow{display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}.fitrow input{width:70px;margin:0}
 #p1 .section-icon{user-select:none;touch-action:manipulation}
+.pwbox{position:relative;margin-bottom:10px}.pwbox #accpass{margin:0;padding-right:48px}
+#pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:18px;padding:6px 8px;color:inherit}
 .accfoot{display:flex;gap:8px;margin-top:12px}#accnew{margin-left:auto}#accenter:not([hidden]){order:1}
 #accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
@@ -127,7 +129,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
     
     <div>
       <p class="eyebrow">Arma 3 · Herramientas de arsenal</p>
-      <h1>Trasvase de arsenal</h1>
+      <h1>Traspaso de arsenal</h1>
       <p class="subhead">Guarda equipamientos y adapta sus objetos a uniformes, chalecos y mochilas de otro mapa.</p>
     </div>
   </div>
@@ -186,7 +188,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 <dialog id="acc" aria-labelledby="acch"><h2 id="acch">Tu perfil</h2>
 <div id="accin"><p>No hace falta iniciar sesión. Con cuenta, tus arsenales salen en cualquier PC.</p>
 <input type="text" id="accuser" aria-label="Usuario" placeholder="Usuario" autocomplete="username">
-<input type="password" id="accpass" aria-label="Contraseña" placeholder="Contraseña (mínimo 6)" autocomplete="current-password"></div>
+<div class="pwbox"><input type="password" id="accpass" aria-label="Contraseña" placeholder="Contraseña (mínimo 6)" autocomplete="current-password"><button type="button" id="pweye" aria-label="Mostrar contraseña" aria-pressed="false">👁</button></div></div>
 <div id="accout" hidden><button type="button" class="action secondary" id="acclogout">Cerrar sesión</button></div>
 <p id="accst" role="status"></p><div class="accfoot"><button type="button" class="action secondary" id="accclose">Cerrar</button><button type="button" class="action secondary" id="accnew">Crear cuenta</button><button type="button" class="action" id="accenter">Entrar</button></div></dialog>
 <dialog id="imp" aria-labelledby="imptext"><h3 id="imptext"></h3><p><small id="implist"></small></p>
@@ -668,6 +670,9 @@ async function enter(isNew){
   }catch(e){status(isNew?'No se pudo crear: '+e.message:'Usuario o contraseña incorrectos ('+e.message+').')}
 }
 $('accbtn').onclick=()=>{$('acc').showModal();showAcc()};
+function seePass(on){$('accpass').type=on?'text':'password';const b=$('pweye');b.textContent=on?'🙈':'👁';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Ocultar contraseña':'Mostrar contraseña')}
+$('pweye').onclick=()=>seePass($('accpass').type=='password');
+$('acc').addEventListener('close',()=>seePass(false));
 $('accclose').onclick=()=>$('acc').close();
 $('acclogout').onclick=logout;
 $('accenter').onclick=()=>enter(false);
