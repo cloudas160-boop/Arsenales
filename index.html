@@ -85,6 +85,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #fit li>span{flex:1;min-width:150px}#fit small{display:block;opacity:.7}
 .fitrow{display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}.fitrow input{width:70px;margin:0}
 #p1 .section-icon{user-select:none;touch-action:manipulation}
+.accfoot{display:flex;gap:8px;margin-top:12px}#accnew{margin-left:auto}#accenter:not([hidden]){order:1}
 #accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
 #acc::backdrop,#imp::backdrop,#upd::backdrop,#fit::backdrop,#gun::backdrop,#swap::backdrop{background:#000b}
@@ -185,10 +186,9 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 <dialog id="acc" aria-labelledby="acch"><h2 id="acch">Tu perfil</h2>
 <div id="accin"><p>No hace falta iniciar sesión. Con cuenta, tus arsenales salen en cualquier PC.</p>
 <input type="text" id="accuser" aria-label="Usuario" placeholder="Usuario" autocomplete="username">
-<input type="password" id="accpass" aria-label="Contraseña" placeholder="Contraseña (mínimo 6)" autocomplete="current-password">
-<button type="button" class="action" id="accenter">Entrar</button> <button type="button" class="action secondary" id="accnew">Crear cuenta</button></div>
+<input type="password" id="accpass" aria-label="Contraseña" placeholder="Contraseña (mínimo 6)" autocomplete="current-password"></div>
 <div id="accout" hidden><button type="button" class="action secondary" id="acclogout">Cerrar sesión</button></div>
-<p id="accst" role="status"></p><button type="button" class="action secondary" id="accclose">Cerrar</button></dialog>
+<p id="accst" role="status"></p><div class="accfoot"><button type="button" class="action secondary" id="accclose">Cerrar</button><button type="button" class="action secondary" id="accnew">Crear cuenta</button><button type="button" class="action" id="accenter">Entrar</button></div></dialog>
 <dialog id="imp" aria-labelledby="imptext"><h3 id="imptext"></h3><p><small id="implist"></small></p>
 <button type="button" class="action" id="impyes">Sí, cargar</button> <button type="button" class="action secondary" onclick="this.closest('dialog').close()">No</button></dialog>
 <dialog id="guide" aria-label="Guía"><h2>Cómo usar la web</h2><ol><li>En el mapa antiguo, abre el arsenal ACE con tu equipo puesto y pulsa <b>Exportar</b>. El código se copia solo.<div class="shot">Falta la captura: el arsenal con el botón Exportar</div></li><li>En <b>Ropero</b>, pega el código, ponle un nombre y guárdalo. Con <b>Editar</b> puedes ajustar las cantidades.</li><li>En el mapa nuevo, ponte el uniforme, el chaleco y la mochila que quieras usar y pulsa <b>Exportar</b>.<div class="shot">Falta la captura: tu soldado con la ropa del mapa nuevo</div></li><li>En <b>Transformador</b>, elige el arsenal antiguo, pega el del mapa nuevo y crea el resultado. Cópialo.</li><li>Vuelve al arsenal ACE, pulsa <b>Importar</b> y comprueba que esté todo.<div class="shot">Falta la captura: el arsenal con el botón Importar</div></li></ol><form method="dialog"><button class="action">Cerrar</button></form></dialog>
@@ -640,7 +640,7 @@ function logout(){
   try{localStorage.removeItem(SES);localStorage.removeItem(cacheKey())}catch(e){}
   session=user=null;base={};saved=guest();refresh();status('Sesión cerrada. Estás como invitado.');showAcc();
 }
-function showAcc(){$('accin').hidden=!!user||!ONLINE;$('accout').hidden=!user;if(!ONLINE)status('Las cuentas todavía no están activadas.')}
+function showAcc(){$('accin').hidden=!!user||!ONLINE;$('accout').hidden=!user;$('accnew').hidden=$('accenter').hidden=$('accin').hidden;if(!ONLINE)status('Las cuentas todavía no están activadas.')}
 function offer(){
   const local=guest(), names=Object.keys(local).filter(n=>local[n]!==saved[n]);
   if(!names.length)return;
