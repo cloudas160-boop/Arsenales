@@ -159,7 +159,7 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 <div class="actions"><button class="action" id="edit">✎ Editar</button><button class="action secondary" id="cancel" hidden>Cancelar</button><button class="action secondary" id="raw">Copiar código</button><button class="action danger" id="del">Borrar arsenal</button></div>
 <div id="finder" hidden>
 <label class="field" for="dest">Añadir objetos a</label><select id="dest"></select>
-<input type="text" id="q" aria-label="Buscar objeto" placeholder="Buscar por nombre o classname, ej. torniquete">
+<input type="text" id="q" aria-label="Buscar objeto" placeholder="Buscar por nombre, ej. torniquete">
 <ul id="hits"></ul></div>
 <div id="view"></div>
 </section>
@@ -277,7 +277,7 @@ function show(box,load,edit){
     if(part&&load[part]&&load[part][0]){sum.textContent='';icon(load[part][0],sum);el('span',title,sum)}const u=el('ul',null,d);
     const m=part&&load[part]&&load[part][0]?el('div',null,d):null;if(m){d.insertBefore(m,u);meter(m,load,part)}
     rows.forEach(([n,label,code,entry,raw,slot])=>{const li=el('li',null,u),num=el('b',n,li);if(code)icon(code,li);
-      const s=el('span',label+' ',li);s.style.flex=1;if(code)el('small',code,s);
+      const s=el('span',label+' ',li);s.style.flex=1;
       let weigh=()=>{};
       if(code&&info(code)){const w=el('small',null,s);w.className='kg';weigh=()=>{const unit=raw?unitMass(raw):mass(code), q=raw&&typeof raw[1]=='number'?raw[1]:1;w.textContent=kg(unit)+' por ud · Total '+kg(unit*q)};weigh()}
       if(edit&&slot!==undefined){const k=el('button','Editar arma',li);k.type='button';k.className='action secondary';k.onclick=()=>openGun(slot)}
@@ -337,7 +337,7 @@ $('q').oninput=()=>{
   let found=0;
   for(const d of DB.values()){
     if(d.k=='x'||!allowed(d.c)||!words.every(w=>d.s.includes(w)))continue;
-    const li=el('li',null,box);icon(d.c,li);const t=el('span',d.n+' ',li);t.style.flex=1;el('small',d.c+' · '+d.m+' kg',t);
+    const li=el('li',null,box);icon(d.c,li);const t=el('span',d.n+' ',li);t.style.flex=1;el('small',d.m+' kg',t);
     const mag=d.k=='m'||d.c=='ACE_painkillers';
     let a;
     if(mag){
@@ -586,8 +586,8 @@ function unlocked(text,bases){
 function showBases(){$('bnum').textContent=BASES+(BASES==1?' base':' bases')+' · Tier '+(1+[2,4,6].filter(x=>BASES>=x).length)}
 async function loadLimit(){
   let list=read('upd-lim');
-  if(ONLINE){try{const d=await sb('/rest/v1/limitaciones?select=*&id=eq.1');list=d[0]&&d[0].lista;BASES=(d[0]&&d[0].bases)||0}catch(e){return}}
-  LIMIT=list?unlocked(list,BASES):null;$('hits').textContent='';showBases();
+  if(ONLINE){try{const d=await sb('/rest/v1/rpc/leer_limite',{method:'POST',body:'{}'});list=d.lista;BASES=d.bases||0}catch(e){return}}
+  LIMIT=list==null?null:ONLINE?toSet(list):unlocked(list,BASES);$('hits').textContent='';showBases();
 }
 const say=(out,ok,extra)=>{out.textContent=(ok?'Cambios aplicados':'Cambios no aplicados')+(extra?'. '+extra:'');out.style.color=ok?'#7ddc6a':'#ff5a4d';out.style.fontWeight=800};
 $('flim').onchange=async()=>{
