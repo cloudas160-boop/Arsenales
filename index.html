@@ -96,6 +96,9 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #zbox{overflow:auto;max-height:80vh}#zimg{display:block;width:100%;cursor:zoom-in}#zimg.big{width:250%;max-width:none;cursor:zoom-out}
 #view li span.txt,#view2 li span.txt{align-self:stretch;display:flex;flex-direction:column}
 #view li span.txt small.kg,#view2 li span.txt small.kg{margin-top:auto}
+.no,.no span,.no small,li.no b{color:#ff6b5e!important}
+.aviso{display:block;font-weight:800;opacity:1!important}
+.no .ico{box-shadow:0 0 0 2px #ff6b5e}
 .accfoot{display:flex;gap:8px;margin-top:12px}#accnew{margin-left:auto}#accenter:not([hidden]){order:1}
 #accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
@@ -276,10 +279,10 @@ function show(box,load,edit){
   let n=0;
   const block=(title,rows,part)=>{
     const d=el('details',null,cols[n%2]);d.style.order=n++;d.open=true;const sum=el('summary',title,d);
-    if(part&&load[part]&&load[part][0]){sum.textContent='';icon(load[part][0],sum);el('span',title,sum)}const u=el('ul',null,d);
+    if(part&&load[part]&&load[part][0]){sum.textContent='';icon(load[part][0],sum);const t=el('span',title,sum);markNo(load[part][0],sum,t)}const u=el('ul',null,d);
     const m=part&&load[part]&&load[part][0]?el('div',null,d):null;if(m){d.insertBefore(m,u);meter(m,load,part)}
     rows.forEach(([n,label,code,entry,raw,slot])=>{const li=el('li',null,u),num=el('b',n,li);if(code)icon(code,li);
-      const s=el('span',label+' ',li);s.style.flex=1;s.className='txt';
+      const s=el('span',label+' ',li);s.style.flex=1;s.className='txt';markNo(code,li,s);
       let weigh=()=>{};
       if(code&&info(code)){const w=el('small',null,s);w.className='kg';weigh=()=>{const unit=raw?unitMass(raw):mass(code), q=raw&&typeof raw[1]=='number'?raw[1]:1;w.textContent=kg(unit)+' por ud · Total '+kg(unit*q)};weigh()}
       if(edit&&slot!==undefined){const k=el('button','Editar arma',li);k.type='button';k.className='action secondary';k.onclick=()=>openGun(slot)}
@@ -337,9 +340,14 @@ $('q').oninput=()=>{
   if(words.join('').length<2)return;
   if(!DB.size){el('li','Cargando la lista de objetos…',box);return}
   let found=0;
+  const yes=[],no=[];
   for(const d of DB.values()){
-    if(d.k=='x'||!allowed(d.c)||!words.every(w=>d.s.includes(w)))continue;
-    const li=el('li',null,box);icon(d.c,li);const t=el('span',d.n+' ',li);t.style.flex=1;el('small',d.m+' kg',t);
+    if(d.k=='x'||!words.every(w=>d.s.includes(w)))continue;
+    const to=allowed(d.c)?yes:no;if(to.length<30)to.push(d);
+    if(yes.length==30)break;
+  }
+  for(const d of [...yes,...no].slice(0,30)){
+    const li=el('li',null,box);icon(d.c,li);const t=el('span',d.n+' ',li);t.style.flex=1;el('small',d.m+' kg',t);markNo(d.c,li,t);
     const mag=d.k=='m'||d.c=='ACE_painkillers';
     let a;
     if(mag){
@@ -349,7 +357,7 @@ $('q').oninput=()=>{
     }
     const k=el('button','+',li);k.type='button';k.className='step';k.setAttribute('aria-label','Añadir '+d.n);
     k.onclick=()=>add(d.c,d,mag?Math.max(1,parseInt(a.value)||1):undefined);
-    if(++found==30)break;
+    found++;
   }
   if(!found)el('li','Sin resultados',box);
 };
@@ -442,7 +450,7 @@ const compat=(code,list)=>{const w=compOf(code);return w?COMP.p[w.p][list]:[]};
 const rounds=d=>{const r=d.c.match(/(\d+)Rnd/i)||d.n.match(/de (\d+) (?:proyectiles|balas|cartuchos)/i);return r?+r[1]:1};
 function options(part){
   const [idx,list]=SLOTS.find(s=>s[0]==part);
-  const all=compat(gun.w[0],list).filter(d=>allowed(d.c));
+  const all=[...compat(gun.w[0],list)].sort((a,b)=>allowed(b.c)-allowed(a.c));
   if(gun.i!=0)return idx==5?[]:all;
   return idx==4?all.filter(d=>!GL.test(d.c)):idx==5?all.filter(d=>GL.test(d.c)):all;
 }
@@ -464,7 +472,7 @@ function drawGun(){
     if(!options(idx).length&&!current(idx))return;
     const b=el('button',null,slots);b.type='button';b.className='gslot'+(gun.part==idx?' on':'');
     if(current(idx))icon(current(idx),b);else el('i',null,b).className='ico';
-    el('span',title,b);el('small',current(idx)?nombre(current(idx)):'Vacío',b);
+    el('span',title,b);el('small',current(idx)?nombre(current(idx)):'Vacío',b);markNo(current(idx),b);
     b.onclick=()=>{gun.part=idx;$('gq').value='';drawGun()};
   });
   drawOptions();
@@ -473,7 +481,7 @@ function drawOptions(){
   const box=$('gopts'),q=$('gq').value.toLowerCase(),idx=gun.part;box.textContent='';
   const pick=(d,title)=>{
     const li=el('li',null,box),b=el('button',null,li);b.type='button';b.className='gopt'+((d?d.c:'')==(current(idx)||'')?' on':'');
-    if(d)icon(d.c,b);el('span',title,b);
+    if(d)icon(d.c,b);const t=el('span',title,b);if(d)markNo(d.c,b,t);
     b.onclick=()=>{gun.w[idx]=idx==4||idx==5?(d?[d.c,rounds(d)]:[]):(d?d.c:'');drawGun()};
   };
   pick(null,'Ninguno');
@@ -586,10 +594,20 @@ function unlocked(text,bases){
   return toSet(out.join('\n'));
 }
 function showBases(){$('bnum').textContent=BASES+(BASES==1?' base':' bases')+' · Tier '+(1+[2,4,6].filter(x=>BASES>=x).length)}
+function markNo(code,row,txt){
+  if(!code||allowed(code))return;
+  row.classList.add('no');el('small','No en arsenal actual',txt||row).className='aviso';
+}
+let lastLimit='';
+function redraw(){
+  const key=LIMIT?[...LIMIT].sort().join():'-';if(key===lastLimit)return;lastLimit=key;
+  if(draft)show($('view'),draft.load,true);else pick();
+  if($('out').value)show($('view2'),parse($('out').value).load);
+}
 async function loadLimit(){
   let list=read('upd-lim');
   if(ONLINE){try{const d=await sb('/rest/v1/rpc/leer_limite',{method:'POST',body:'{}'});list=d.lista;BASES=d.bases||0}catch(e){return}}
-  LIMIT=list==null?null:ONLINE?toSet(list):unlocked(list,BASES);$('hits').textContent='';showBases();
+  LIMIT=list==null?null:ONLINE?toSet(list):unlocked(list,BASES);$('hits').textContent='';showBases();redraw();
 }
 const say=(out,ok,extra)=>{out.textContent=(ok?'Cambios aplicados':'Cambios no aplicados')+(extra?'. '+extra:'');out.style.color=ok?'#7ddc6a':'#ff5a4d';out.style.fontWeight=800};
 $('flim').onchange=async()=>{
