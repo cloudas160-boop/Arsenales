@@ -94,6 +94,8 @@ summary .ico+span{display:inline-block;vertical-align:middle;width:calc(100% - 1
 #zoom::backdrop{background:#000d}
 #zbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 #zbox{overflow:auto;max-height:80vh}#zimg{display:block;width:100%;cursor:zoom-in}#zimg.big{width:250%;max-width:none;cursor:zoom-out}
+#view li span.txt,#view2 li span.txt{align-self:stretch;display:flex;flex-direction:column}
+#view li span.txt small.kg,#view2 li span.txt small.kg{margin-top:auto}
 .accfoot{display:flex;gap:8px;margin-top:12px}#accnew{margin-left:auto}#accenter:not([hidden]){order:1}
 #accuser,#accpass,#updpass{width:100%;margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 #acc,#imp,#upd,#fit,#gun,#swap{width:min(640px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px}
@@ -277,7 +279,7 @@ function show(box,load,edit){
     if(part&&load[part]&&load[part][0]){sum.textContent='';icon(load[part][0],sum);el('span',title,sum)}const u=el('ul',null,d);
     const m=part&&load[part]&&load[part][0]?el('div',null,d):null;if(m){d.insertBefore(m,u);meter(m,load,part)}
     rows.forEach(([n,label,code,entry,raw,slot])=>{const li=el('li',null,u),num=el('b',n,li);if(code)icon(code,li);
-      const s=el('span',label+' ',li);s.style.flex=1;
+      const s=el('span',label+' ',li);s.style.flex=1;s.className='txt';
       let weigh=()=>{};
       if(code&&info(code)){const w=el('small',null,s);w.className='kg';weigh=()=>{const unit=raw?unitMass(raw):mass(code), q=raw&&typeof raw[1]=='number'?raw[1]:1;w.textContent=kg(unit)+' por ud · Total '+kg(unit*q)};weigh()}
       if(edit&&slot!==undefined){const k=el('button','Editar arma',li);k.type='button';k.className='action secondary';k.onclick=()=>openGun(slot)}
